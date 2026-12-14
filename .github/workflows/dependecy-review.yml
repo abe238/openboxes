@@ -3,6 +3,14 @@ on:
   pull_request:
     branches: [ develop, main ]
 
+# dependency-review-action posts a summary comment on the PR, which needs a
+# writable token. Fork PRs only receive a read-only token from GitHub, so the
+# step below is allowed to fail in that case; same-repo PRs still fail on real
+# errors.
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   dependency-review:
     runs-on: ubuntu-latest
@@ -11,6 +19,9 @@ jobs:
         uses: actions/checkout@v4
       - name: 'Dependency Review'
         uses: actions/dependency-review-action@v4
+        # Fork PRs receive a read-only GITHUB_TOKEN, so the action cannot post its
+        # comment. Tolerate only that case; same-repo PRs still surface real failures.
+        continue-on-error: ${{ github.event.pull_request.head.repo.fork }}
         with:
           fail-on-severity: critical
           # Remove the line below when npm will be bumped up to at least 8.3.0
